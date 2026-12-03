@@ -86,9 +86,9 @@
  "theme": "mono",
  "font": "classic",
  "script": "cormorant",
- "coverStyle": "below",
+ "coverStyle": "overlay",
  "galleryStyle": "grid",
- "effect": "petals",
+ "effect": "none",
  "motion": true,
  "order": [
   "greeting",
