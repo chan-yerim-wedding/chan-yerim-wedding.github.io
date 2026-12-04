@@ -11,13 +11,23 @@ function setToken(t){try{if(t)localStorage.setItem(TOKEN_KEY,t);else localStorag
 function U(p){p=String(p||"");if(!p||/^(data:|blob:|https?:)/.test(p))return p;return PAGE==="admin"?RAW+p:p;}
 var SRC={};
 var DEFAULTS={siteTitle:"",theme:"rose",font:"classic",script:"cormorant",coverStyle:"below",galleryStyle:"grid",effect:"petals",motion:true,
-  order:["greeting","story","calendar","mid","gallery","location","notice","accounts","contact","closing"],hidden:{story:true,notice:true},
-  story:[],notices:[],bgm:"",bgmName:"",photos:[],cover:"",mid:"",midText:"",accounts:{groom:[],bride:[]}};
+  order:["greeting","profile","story","interview","calendar","mid","gallery","video","location","notice","rsvp","accounts","contact","closing","share"],
+  hidden:{story:true,notice:true,profile:true,interview:true,video:true,rsvp:true},
+  story:[],notices:[],bgm:"",bgmName:"",photos:[],cover:"",mid:"",midText:"",accounts:{groom:[],bride:[]},
+  intro:"envelope",introAuto:false,introTitle:"THE WEDDING OF",introNames:"LIM CHAN & LEE YERIM",introDate:"FEB 28, 2027",introTime:"PM 14 : 30",introHint:"TAP TO OPEN",stamp:"images/stamp.jpg",
+  feat:{countdown:true,calAdd:true,callBtns:true,backTop:true,navMenu:false,bigText:false,noSave:false},
+  profGroomPhoto:"",profBridePhoto:"",profGroomText:"",profBrideText:"",interview:[],video:"",
+  rsvpTitle:"참석 의사 전달",rsvpText:"원활한 예식 준비를 위해\n참석 여부를 미리 알려주시면 감사하겠습니다.",rsvpBtn:"참석 의사 전달하기",rsvpUrl:"",kakaoKey:""};
+var IMG_KEYS={cover:1600,mid:1400,stamp:900,profGroomPhoto:900,profBridePhoto:900};
 function migrate(o){
   o=JSON.parse(JSON.stringify(o));
   Object.keys(DEFAULTS).forEach(function(k){if(o[k]===undefined)o[k]=JSON.parse(JSON.stringify(DEFAULTS[k]));});
   if(o.petals===false&&o.effect==="petals")o.effect="none";delete o.petals;
-  DEFAULTS.order.forEach(function(k){if(o.order.indexOf(k)<0)o.order.push(k);});
+  o.feat=Object.assign({},DEFAULTS.feat,o.feat||{});o.hidden=o.hidden||{};
+  DEFAULTS.order.forEach(function(k,i){if(o.order.indexOf(k)>=0)return;
+    var prev=-1;for(var j=i-1;j>=0&&prev<0;j--)prev=o.order.indexOf(DEFAULTS.order[j]);
+    o.order.splice(prev+1,0,k);if(DEFAULTS.hidden[k]&&o.hidden[k]===undefined)o.hidden[k]=true;});
+  o.order=o.order.filter(function(k){return DEFAULTS.order.indexOf(k)>=0;});
   ["groom","bride"].forEach(function(s){o[s]=o[s]||{};});
   return o;
 }
@@ -42,12 +52,15 @@ var FONTS={
 var SCRIPTS={
   cormorant:{n:"Cormorant",d:"우아한 세리프",f:'"Cormorant","Gowun Batang",Georgia,serif',st:"italic",sc:1},
   vibes:{n:"Great Vibes",d:"흘림 손글씨",f:'"Great Vibes","Cormorant",cursive',st:"normal",sc:1.15},
-  playfair:{n:"Playfair",d:"모던 세리프",f:'"Playfair Display",Georgia,serif',st:"italic",sc:.86}
+  playfair:{n:"Playfair",d:"모던 세리프",f:'"Playfair Display",Georgia,serif',st:"italic",sc:.86},
+  typewriter:{n:"타자기",d:"종이 청첩장 느낌",f:'"Courier Prime","Courier New",monospace',st:"normal",sc:.8}
 };
 var COVERS={below:{n:"사진 아래 이름",d:"기본 · 사진과 글이 분리"},overlay:{n:"사진 위 이름",d:"전체 화면 사진에 이름"},arch:{n:"아치 프레임",d:"사진을 아치 모양으로"}};
 var GALLERIES={grid:{n:"격자",d:"한눈에 보기"},slide:{n:"슬라이드",d:"옆으로 넘기기"},magazine:{n:"매거진",d:"높이가 다른 2열"}};
 var EFFECTS={petals:{n:"꽃잎",d:"흩날리는 꽃잎"},snow:{n:"눈송이",d:"겨울 예식에 어울려요"},sparkle:{n:"반짝임",d:"은은한 금빛"},none:{n:"없음",d:"효과 끄기"}};
-var SECTIONS={greeting:"인사말 · 혼주",story:"우리의 이야기",calendar:"예식 일시 · 달력",mid:"중간 배경 사진",gallery:"갤러리",location:"오시는 길",notice:"안내 말씀",accounts:"마음 전하실 곳",contact:"연락하기",closing:"마무리 인사"};
+var SECTIONS={greeting:"인사말 · 혼주",profile:"신랑 · 신부 소개",story:"우리의 이야기",interview:"신랑 신부 인터뷰",calendar:"예식 일시 · 달력",mid:"중간 배경 사진",gallery:"갤러리",video:"영상",location:"오시는 길",notice:"안내 말씀",rsvp:"참석 의사 전달",accounts:"마음 전하실 곳",contact:"연락하기",closing:"마무리 인사",share:"공유하기"};
+var NAV_LABEL={greeting:"인사말",profile:"신랑 · 신부",story:"우리의 이야기",interview:"인터뷰",calendar:"예식 일시",gallery:"갤러리",video:"영상",location:"오시는 길",notice:"안내",rsvp:"참석 의사",accounts:"마음 전하실 곳",contact:"연락하기",share:"공유하기"};
+var FEATS=[["countdown","실시간 카운트다운","예식까지 남은 일·시·분·초"],["calAdd","캘린더에 일정 추가","휴대폰 캘린더 · 구글 캘린더 버튼"],["callBtns","전화 · 문자 버튼","연락하기에서 바로 전화나 문자"],["navMenu","목차 메뉴","원하는 섹션으로 바로 이동하는 버튼"],["backTop","맨 위로 버튼","스크롤을 내리면 나타나요"],["bigText","큰 글씨","어르신도 읽기 쉽게 글씨를 키워요"],["noSave","사진 저장 방지","사진을 길게 눌러 저장하지 못하게 해요"]];
 var GREETS=[
   ["클래식","초대합니다","서로가 마주 보며 다져온 사랑을\n이제 함께 한곳을 바라보며\n걸어가려 합니다.\n\n저희 두 사람의 새로운 시작을\n따뜻한 마음으로 축복해 주시면\n더없는 기쁨으로 간직하겠습니다."],
   ["담백하게","저희 결혼합니다","평생을 함께하고 싶은 사람을 만났습니다.\n\n서로 아끼고 존중하며\n예쁘게 살겠습니다.\n오셔서 축복해 주세요."],
@@ -77,7 +90,7 @@ function applyLook(s){
   var r=document.documentElement,t=(THEMES[s.theme]||THEMES.rose).v,f=FONTS[s.font]||FONTS.classic,sc=SCRIPTS[s.script]||SCRIPTS.cormorant;
   Object.keys(t).forEach(function(k){r.style.setProperty("--"+k,t[k]);});
   r.style.setProperty("--f-body",f.f);r.style.setProperty("--f-display",sc.f);r.style.setProperty("--display-style",sc.st);r.style.setProperty("--display-scale",sc.sc);
-  r.classList.toggle("no-motion",s.motion===false);r.classList.toggle("is-admin",mode!=="view");r.classList.toggle("vibes",s.script==="vibes");
+  r.classList.toggle("no-motion",s.motion===false);r.classList.toggle("big",!!(s.feat&&s.feat.bigText));r.classList.toggle("nosave",!!(s.feat&&s.feat.noSave));r.classList.toggle("is-admin",mode!=="view");r.classList.toggle("vibes",s.script==="vibes");
   ["below","overlay","arch"].forEach(function(c){r.classList.toggle("cv-"+c,s.coverStyle===c);});
   document.title=siteTitle(s);
 }
@@ -129,8 +142,9 @@ var RENDER={
     for(var d=1;d<=days;d++){var sun=(first+d-1)%7===0;h+=d===dd.d?'<div><span class="day">'+d+'</span></div>':'<div class="'+(sun?'sun':'')+'">'+d+'</div>';}
     h+='</div>';
     var t=new Date();t.setHours(0,0,0,0);var diff=Math.round((dd.dt-t)/864e5),nm=esc(given(s.groom))+' ♥ '+esc(given(s.bride));
-    if(diff>=0)h+='<div class="count rv" id="count"><div><b data-c="d">0</b><small>DAYS</small></div><div class="sep">:</div><div><b data-c="h">00</b><small>HOUR</small></div><div class="sep">:</div><div><b data-c="m">00</b><small>MIN</small></div><div class="sep">:</div><div><b data-c="s">00</b><small>SEC</small></div></div>';
+    if(diff>=0&&s.feat.countdown)h+='<div class="count rv" id="count"><div><b data-c="d">0</b><small>DAYS</small></div><div class="sep">:</div><div><b data-c="h">00</b><small>HOUR</small></div><div class="sep">:</div><div><b data-c="m">00</b><small>MIN</small></div><div class="sep">:</div><div><b data-c="s">00</b><small>SEC</small></div></div>';
     h+='<p class="dday rv">'+(diff>0?nm+'의 결혼식이 <b>'+diff+'일</b> 남았습니다':diff===0?'오늘, '+nm+'이 결혼합니다':'함께 축복해 주셔서 감사합니다')+'</p>';
+    if(s.feat.calAdd&&diff>=0)h+='<div class="btnrow rv"><button class="pill" data-ics>캘린더에 추가</button><a class="pill" href="'+esc(gcalUrl(s))+'" target="_blank" rel="noopener">구글 캘린더</a></div>';
     return sec("Wedding Day","",h);
   },
   mid:function(s){
@@ -166,7 +180,7 @@ var RENDER={
     [["groom","신랑측"],["bride","신부측"]].forEach(function(side){
       var rows=A[side[0]]||[];if(!rows.length)return;
       h+='<div class="acc rv" data-acc><button aria-expanded="false"><span>'+side[1]+' 계좌번호</span><span aria-hidden="true">⌄</span></button><div class="acc-body" hidden>';
-      rows.forEach(function(r){h+='<div class="acc-row"><div><p class="who">'+esc(r.who)+'</p><p class="num">'+esc(r.bank)+' '+esc(r.num)+'</p></div><button class="copy" data-copy="'+esc(r.bank+" "+r.num)+'">복사</button></div>';});
+      rows.forEach(function(r){h+='<div class="acc-row"><div><p class="who">'+esc(r.who)+'</p><p class="num">'+esc(r.bank)+' '+esc(r.num)+'</p></div><span class="acc-btns">'+(r.pay?'<a class="copy pay" href="'+esc(r.pay)+'" target="_blank" rel="noopener">카카오페이</a>':'')+'<button class="copy" data-copy="'+esc(r.bank+" "+r.num)+'">복사</button></span></div>';});
       h+='</div></div>';
     });
     return sec("With Heart","마음 전하실 곳",h);
@@ -175,17 +189,67 @@ var RENDER={
     var cols=[[s.groom,"신랑측","신랑"],[s.bride,"신부측","신부"]].map(function(c){
       var p=c[0],ppl=[[c[2],p===s.groom?gName(s):p.name,p.phone],["아버지",p.father,p.fatherPhone],["어머니",p.mother,p.motherPhone]].filter(function(x){return x[2];});
       if(!ppl.length)return "";
-      return '<div><h3>'+c[1]+'</h3>'+ppl.map(function(x){return '<div class="person"><p class="role">'+x[0]+'</p><p>'+esc(x[1])+'</p><p class="num">'+esc(x[2])+'</p><button class="copy" data-copy="'+esc(x[2])+'">번호 복사</button></div>';}).join("")+'</div>';
+      return '<div><h3>'+c[1]+'</h3>'+ppl.map(function(x){return '<div class="person"><p class="role">'+x[0]+'</p><p>'+esc(x[1])+'</p><p class="num">'+esc(x[2])+'</p>'+(s.feat.callBtns?'<span class="callrow"><a class="copy" href="tel:'+esc(String(x[2]).replace(/[^0-9+]/g,""))+'">전화</a><a class="copy" href="sms:'+esc(String(x[2]).replace(/[^0-9+]/g,""))+'">문자</a></span>':'<button class="copy" data-copy="'+esc(x[2])+'">번호 복사</button>')+'</div>';}).join("")+'</div>';
     }).join("");
     if(!cols)return "";
     return sec("Contact","연락하기",'<div class="contacts rv">'+cols+'</div>');
   },
-  closing:function(s){return s.closing?'<section class="sec"><p class="closing rv">'+br(s.closing)+'</p></section>':"";}
+  closing:function(s){return s.closing?'<section class="sec"><p class="closing rv">'+br(s.closing)+'</p></section>':"";},
+  profile:function(s){
+    var anyPh=!!(s.profGroomPhoto||s.profBridePhoto),en=function(p){return esc(String(p.en||p.name||"").charAt(0));};
+    var one=function(p,role,photo,text){
+      return '<div class="prof-one rv">'+(photo?'<div class="prof-ph"><img src="'+U(photo)+'" alt="'+role+' '+esc(p.name)+'" loading="lazy"></div>':anyPh?'<div class="prof-ph prof-empty" aria-hidden="true">'+en(p)+'</div>':'')+
+        '<p class="prof-role">'+role+'</p><p class="prof-name">'+esc(role==="신랑"?gName(s):p.name)+'</p>'+
+        '<p class="prof-par">'+esc([p.father,p.mother].filter(Boolean).join(" · "))+(p.order?' 의 '+esc(p.order):'')+'</p>'+(text?'<p class="prof-txt">'+br(text)+'</p>':'')+'</div>';};
+    return sec("Groom & Bride","신랑 신부를 소개합니다",'<div class="prof">'+one(s.groom,"신랑",s.profGroomPhoto,s.profGroomText)+one(s.bride,"신부",s.profBridePhoto,s.profBrideText)+'</div>');
+  },
+  interview:function(s){
+    var qa=(s.interview||[]).filter(function(x){return x.q;});if(!qa.length)return "";
+    return sec("Interview","신랑 신부 인터뷰",'<div class="qa">'+qa.map(function(x){return '<div class="qa-item rv"><p class="qa-q">Q. '+esc(x.q)+'</p><p class="qa-a">'+br(x.a)+'</p></div>';}).join("")+'</div>');
+  },
+  video:function(s){
+    var id=ytId(s.video);if(!id)return "";
+    return sec("Film","우리의 영상",'<div class="video rv"><iframe src="https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1" title="웨딩 영상" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>');
+  },
+  rsvp:function(s){
+    if(!s.rsvpUrl)return "";
+    return sec("R.S.V.P",s.rsvpTitle||"참석 의사 전달",'<p class="rsvp-txt rv">'+br(s.rsvpText)+'</p><a class="rsvp-btn rv" href="'+esc(s.rsvpUrl)+'" target="_blank" rel="noopener">'+esc(s.rsvpBtn||"참석 의사 전달하기")+'</a>');
+  },
+  share:function(s){
+    return sec("Share","",'<div class="btnrow rv">'+(s.kakaoKey?'<button class="pill kakao" data-kshare>카카오톡으로 공유</button>':'')+
+      (navigator.share?'<button class="pill" data-wshare>공유하기</button>':'')+'<button class="pill" data-copy="'+SITE+'">링크 복사</button></div>');
+  }
 };
+function ytId(u){u=String(u||"").trim();var m=/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/.exec(u);return m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(u)?u:"");}
+function evTimes(s){var dd=parseDate(s);if(!dd)return null;var tp=String(s.time||"12:00").split(":").map(Number);var st=new Date(Date.UTC(dd.y,dd.m-1,dd.d,(tp[0]||12)-9,tp[1]||0));return {st:st,en:new Date(st.getTime()+2*3600e3)};}
+function icsStamp(d){return d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");}
+function evTitle(s){return gName(s)+" ♥ "+s.bride.name+" 결혼식";}
+function evLoc(s){return [s.venue,s.hall].filter(Boolean).join(" ")+(s.address?", "+s.address:"");}
+function gcalUrl(s){var t=evTimes(s);if(!t)return "#";return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(evTitle(s))+"&dates="+icsStamp(t.st)+"/"+icsStamp(t.en)+"&location="+encodeURIComponent(evLoc(s))+"&details="+encodeURIComponent(SITE);}
+function downloadIcs(s){
+  var t=evTimes(s);if(!t)return;
+  var e=function(x){return String(x).replace(/([,;\\])/g,"\\$1");};
+  var ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//wedding//KO","BEGIN:VEVENT","UID:"+icsStamp(t.st)+"@"+CFG.repo,"DTSTAMP:"+icsStamp(new Date()),"DTSTART:"+icsStamp(t.st),"DTEND:"+icsStamp(t.en),"SUMMARY:"+e(evTitle(s)),"LOCATION:"+e(evLoc(s)),"DESCRIPTION:"+e(SITE),"BEGIN:VALARM","TRIGGER:-P1D","ACTION:DISPLAY","DESCRIPTION:"+e(evTitle(s)),"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="wedding.ics";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+var kakaoP=null;
+function kakaoReady(key){
+  if(kakaoP)return kakaoP;
+  kakaoP=new Promise(function(res,rej){
+    var sc=document.createElement("script");sc.src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js";sc.crossOrigin="anonymous";
+    sc.onload=function(){try{if(!window.Kakao.isInitialized())window.Kakao.init(key);res(window.Kakao);}catch(e){rej(e);}};sc.onerror=rej;document.head.appendChild(sc);
+  });
+  return kakaoP;
+}
+function kakaoShare(s){
+  kakaoReady(s.kakaoKey).then(function(K){
+    K.Share.sendDefault({objectType:"feed",content:{title:siteTitle(s),description:descOf(s),imageUrl:SITE+"og.jpg",link:{mobileWebUrl:SITE,webUrl:SITE}},buttons:[{title:"청첩장 보기",link:{mobileWebUrl:SITE,webUrl:SITE}}]});
+  }).catch(function(){kakaoP=null;toast("카카오톡 공유를 열 수 없어요. 링크 복사를 이용해 주세요");});
+}
 function invitation(s){
   var dd=parseDate(s);
   var h='<article class="card">'+coverHTML(s);
-  s.order.forEach(function(k){if(!s.hidden[k]&&RENDER[k])h+=RENDER[k](s);});
+  s.order.forEach(function(k){if(!s.hidden[k]&&RENDER[k]){var o=RENDER[k](s);if(o)h+='<div class="anchor" id="s-'+k+'">'+o+'</div>';}});
   h+='<footer class="foot">'+esc(s.groom.en)+' &amp; '+esc(s.bride.en)+(dd?' · '+dd.y+'.'+pad(dd.m)+'.'+pad(dd.d):'')+'</footer></article>';
   return h;
 }
@@ -210,6 +274,9 @@ function wireInvitation(root,s){
     if(isApp&&mode!=="view")return;
     if(isApp)s=S;
     var c=e.target.closest("[data-copy]");if(c){copy(c.getAttribute("data-copy"));return;}
+    if(e.target.closest("[data-ics]")){downloadIcs(s);return;}
+    if(e.target.closest("[data-kshare]")){kakaoShare(s);return;}
+    if(e.target.closest("[data-wshare]")){navigator.share({title:siteTitle(s),text:descOf(s),url:SITE}).catch(function(){});return;}
     var l=e.target.closest("[data-lb]");if(l){openLB(+l.getAttribute("data-lb"),s.photos);return;}
     if(e.target.closest("[data-more]")){galleryAll=true;render();return;}
     var a=e.target.closest("[data-acc]>button");if(a){var box=a.parentNode,body=box.querySelector(".acc-body");body.hidden=!body.hidden;box.classList.toggle("open",!body.hidden);a.setAttribute("aria-expanded",String(!body.hidden));}
@@ -256,6 +323,24 @@ function startFx(s){
     bt.addEventListener("click",function(){if(au.paused)au.play().then(lab,function(){toast("음악을 재생할 수 없어요");});else{au.pause();lab();}});
     document.body.appendChild(bt);fx.nodes.push(bt);
   }
+  if(s.feat.backTop){
+    var up=document.createElement("button");up.className="chip up-tg";up.textContent="↑ 맨 위로";up.hidden=true;
+    up.addEventListener("click",function(){window.scrollTo({top:0,behavior:RM?"auto":"smooth"});});
+    document.body.appendChild(up);fx.nodes.push(up);
+    var upChk=function(){up.hidden=window.scrollY<innerHeight*.9;};window.addEventListener("scroll",upChk,{passive:true});fx.nodes.push({remove:function(){window.removeEventListener("scroll",upChk);}});
+  }
+  if(s.feat.navMenu){
+    var items=s.order.filter(function(k){return !s.hidden[k]&&NAV_LABEL[k]&&document.getElementById("s-"+k);});
+    if(items.length){
+      var nb=document.createElement("button");nb.className="chip nav-tg";nb.textContent="☰ 목차";nb.setAttribute("aria-expanded","false");
+      var np=document.createElement("nav");np.className="nav-pop";np.hidden=true;np.setAttribute("aria-label","목차");
+      np.innerHTML=items.map(function(k){return '<button data-go="'+k+'">'+NAV_LABEL[k]+'</button>';}).join("");
+      nb.addEventListener("click",function(){np.hidden=!np.hidden;nb.setAttribute("aria-expanded",String(!np.hidden));});
+      np.addEventListener("click",function(e){var b=e.target.closest("[data-go]");if(!b)return;np.hidden=true;nb.setAttribute("aria-expanded","false");
+        var el=document.getElementById("s-"+b.dataset.go);if(el)window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-(mode==="preview"?100:10),behavior:RM?"auto":"smooth"});});
+      document.body.appendChild(nb);document.body.appendChild(np);fx.nodes.push(nb,np);
+    }
+  }
   if(s.effect&&s.effect!=="none"&&!RM){
     var tg=document.createElement("button");tg.className="chip fx-tg";
     var nm=(EFFECTS[s.effect]||{}).n||"효과";
@@ -298,7 +383,8 @@ function particles(c,kind){
 }
 
 /* ---------- admin ---------- */
-var TABS=[["design","디자인"],["content","내용"],["media","사진 · 음악"],["layout","구성"]];
+var TABS=[["design","디자인"],["features","기능"],["content","내용"],["media","사진 · 음악"],["layout","구성"]];
+function visToggle(k,label){return '<label class="chk"><input type="checkbox" id="fv-'+k+'" data-vis="'+k+'"'+(D.hidden[k]?'':' checked')+'> '+(label||'하객 화면에 보이기')+'</label>';}
 function fid(p){return "f-"+p.replace(/\./g,"-");}
 function field(p,label,type,wide,ph){
   var id=fid(p),v=esc(get(D,p)),t=type||"text";
@@ -320,6 +406,24 @@ function rows(path,cols,blank,addLabel){
     h+='<button class="rm" data-list-rm="'+path+'" data-i="'+i+'" aria-label="삭제" style="grid-row:1;grid-column:-2">×</button></div>';
   });
   return h+'</div><p style="margin:10px 0 0"><button class="ghost" data-list-add="'+path+'" data-blank="'+esc(JSON.stringify(blank))+'">+ '+addLabel+'</button></p>';
+}
+function featuresHTML(){
+  var h=panel("첫 화면","청첩장을 열 때 보이는 장면",opts("intro",{envelope:{n:"봉투 열기",d:"봉투가 열리며 시작"},none:{n:"바로 시작",d:"첫 화면 없이 바로"}})+
+    (D.intro==="envelope"?'<div class="fields" style="margin-top:14px">'+field("introTitle","첫 줄")+field("introNames","이름 (영문)")+field("introDate","날짜")+field("introTime","시간")+field("introHint","안내 문구","text",1)+'</div>'+
+      '<label class="chk"><input type="checkbox" id="f-introAuto" data-bool="introAuto"'+(D.introAuto?' checked':'')+'> 누르지 않아도 3초 뒤 자동으로 열기</label>'+
+      '<div class="cover-slot" style="margin-top:14px">'+(D.stamp?'<img src="'+U(D.stamp)+'" alt="우표 사진" style="width:72px">':'<div class="empty" style="width:72px">우표 없음</div>')+
+      '<label class="upl">우표 사진 바꾸기<input type="file" id="up-stamp" data-max="900" accept="image/*"></label>'+(D.stamp?'<button class="ghost" data-clear="stamp">우표 빼기</button>':'')+'</div>'+
+      '<p class="small" style="color:var(--mute);margin:8px 0 0">지금 우표는 종이 청첩장 사진에서 오려낸 거예요. 원본 사진을 올리면 더 선명해져요. 흑백으로 바뀌어 보여요.</p>':'')+
+    '<p style="margin:12px 0 0"><button class="ghost" data-mode="preview">미리보기에서 확인</button></p>');
+  h+=panel("기능 켜고 끄기","체크한 기능만 하객 화면에 나와요",'<div class="feats">'+FEATS.map(function(f){return '<label class="feat"><input type="checkbox" id="ft-'+f[0]+'" data-feat="'+f[0]+'"'+(D.feat[f[0]]?' checked':'')+'><span><b>'+f[1]+'</b><small>'+f[2]+'</small></span></label>';}).join("")+'</div>');
+  h+=panel("신랑 · 신부 소개","사진과 한 줄 소개",visToggle("profile")+'<div class="prof-edit">'+[["profGroomPhoto","profGroomText","신랑"],["profBridePhoto","profBrideText","신부"]].map(function(x){
+      return '<div><p class="side-label">'+x[2]+'</p><div class="cover-slot">'+(D[x[0]]?'<img src="'+U(D[x[0]])+'" alt="'+x[2]+' 사진" style="width:72px">':'<div class="empty" style="width:72px">사진 없음</div>')+
+      '<label class="upl">사진<input type="file" id="up-'+x[0]+'" data-max="900" accept="image/*"></label>'+(D[x[0]]?'<button class="ghost" data-clear="'+x[0]+'">빼기</button>':'')+'</div><div class="fields" style="margin-top:8px">'+field(x[1],"소개 글","textarea",1)+'</div></div>';}).join("")+'</div>');
+  h+=panel("신랑 신부 인터뷰","질문과 답",visToggle("interview")+rows("interview",[["q","질문 (예: 첫인상은?)"],["a","답변","textarea"]],{q:"",a:""},"질문 추가"));
+  h+=panel("영상","유튜브 주소를 붙여넣으세요",visToggle("video")+'<div class="fields" style="margin-top:10px">'+field("video","유튜브 링크","url",1,"https://youtu.be/...")+'</div>');
+  h+=panel("참석 의사 전달","구글 설문지 같은 신청서 링크로 연결돼요",visToggle("rsvp")+'<div class="fields" style="margin-top:10px">'+field("rsvpTitle","제목","text",1)+field("rsvpText","안내 문구","textarea",1)+field("rsvpBtn","버튼 글자")+field("rsvpUrl","신청서 링크","url",0,"https://forms.gle/...")+'</div>');
+  h+=panel("공유하기","링크 복사 · 카카오톡 공유 버튼",visToggle("share")+'<div class="fields" style="margin-top:10px">'+field("kakaoKey","카카오 JavaScript 키 (있을 때만 카톡 공유 버튼이 나와요)","text",1)+'</div>');
+  return h;
 }
 function slot(key,label,sub,ratio,max){
   var w=ratio==="wide"?"width:150px;aspect-ratio:3/2":"";
@@ -343,6 +447,7 @@ function adminHTML(){
       h+=panel("갤러리 형식","",opts("galleryStyle",GALLERIES));
       h+=panel("화면 효과","하객이 직접 끌 수도 있어요",opts("effect",EFFECTS)+'<label class="chk"><input type="checkbox" id="f-motion" data-bool="motion"'+(D.motion!==false?' checked':'')+'> 스크롤 애니메이션 (글이 떠오르고 사진이 천천히 움직여요)</label>');
     }
+    if(tab==="features")h+=featuresHTML();
     if(tab==="content"){
       h+=panel("사이트 이름","브라우저 탭과 링크 공유 시 보여요",'<div class="fields">'+field("siteTitle","비워두면 자동으로 만들어져요","text",1,autoTitle(D))+'</div>');
       ["groom","bride"].forEach(function(s){
@@ -354,7 +459,7 @@ function adminHTML(){
       h+=panel("교통 안내","비운 항목은 숨겨져요",'<div class="fields">'+field("subway","지하철","textarea",1)+field("bus","버스","textarea",1)+field("car","자가용","textarea",1)+field("parking","주차","textarea",1)+'</div>');
       h+=panel("우리의 이야기","연애 연표 · 구성 탭에서 켜면 보여요",rows("story",[["date","날짜 (예: 2021. 05)"],["title","제목"],["text","내용","textarea"]],{date:"",title:"",text:""},"이야기 추가"));
       h+=panel("안내 말씀","식사 · 화환 · 셔틀 등 · 구성 탭에서 켜면 보여요",rows("notices",[["title","제목 (예: 식사 안내)"],["text","내용","textarea"]],{title:"",text:""},"안내 추가"));
-      h+=panel("마음 전하실 곳","비워두면 숨겨져요",'<p class="side-label">신랑측</p>'+rows("accounts.groom",[["who","이름 (예: 아버지 임재웅)"],["bank","은행"],["num","계좌번호"]],{who:"",bank:"",num:""},"신랑측 계좌 추가")+'<p class="side-label" style="margin-top:18px">신부측</p>'+rows("accounts.bride",[["who","이름"],["bank","은행"],["num","계좌번호"]],{who:"",bank:"",num:""},"신부측 계좌 추가"));
+      h+=panel("마음 전하실 곳","비워두면 숨겨져요",'<p class="side-label">신랑측</p>'+rows("accounts.groom",[["who","이름 (예: 아버지 임재웅)"],["bank","은행"],["num","계좌번호"],["pay","카카오페이 송금 링크 (선택)"]],{who:"",bank:"",num:"",pay:""},"신랑측 계좌 추가")+'<p class="side-label" style="margin-top:18px">신부측</p>'+rows("accounts.bride",[["who","이름"],["bank","은행"],["num","계좌번호"],["pay","카카오페이 송금 링크 (선택)"]],{who:"",bank:"",num:"",pay:""},"신부측 계좌 추가"));
       h+=panel("문구","",'<div class="fields">'+field("midText","중간 사진 위 문구","textarea",1)+field("closing","마무리 인사","textarea",1)+'</div>');
     }
     if(tab==="media"){
@@ -397,8 +502,9 @@ function wireAdmin(){
     var t=e.target;
     dirty=true;
     if(t.dataset.bool){D[t.dataset.bool]=t.checked;applyLook(D);updateMeter();return;}
-    if(t.dataset.vis){D.hidden[t.dataset.vis]=!t.checked;t.closest(".order-row").classList.toggle("off",!t.checked);return;}
-    if((t.id==="up-cover"||t.id==="up-mid")&&t.files[0]){var key=t.id.slice(3);toast("사진을 준비하는 중…");compress(t.files[0],+t.dataset.max).then(function(u){D[key]=u;render();},function(){toast("이 사진 형식은 열 수 없어요. JPG나 PNG로 올려 주세요");});}
+    if(t.dataset.vis){D.hidden[t.dataset.vis]=!t.checked;var orow=t.closest(".order-row");if(orow)orow.classList.toggle("off",!t.checked);updateMeter();return;}
+    if(t.dataset.feat){D.feat[t.dataset.feat]=t.checked;applyLook(D);updateMeter();return;}
+    if(/^up-/.test(t.id)&&IMG_KEYS[t.id.slice(3)]&&t.files[0]){var key=t.id.slice(3);toast("사진을 준비하는 중…");compress(t.files[0],+t.dataset.max||IMG_KEYS[key]).then(function(u){D[key]=u;render();},function(){toast("이 사진 형식은 열 수 없어요. JPG나 PNG로 올려 주세요");});}
     if(t.id==="up-gal"&&t.files.length){
       var fs=[].slice.call(t.files);toast(fs.length+"장 준비하는 중…");
       Promise.all(fs.map(function(f){return compress(f,1280).catch(function(){return null;});})).then(function(us){var ok=us.filter(Boolean);D.photos=D.photos.concat(ok);if(ok.length<us.length)toast((us.length-ok.length)+"장은 형식 문제로 건너뛰었어요");render();});
@@ -410,11 +516,12 @@ function wireAdmin(){
   });
   root.addEventListener("click",function(e){
     var t=e.target.closest("button");if(!t)return;
-    if(t.dataset.mode){mode=t.dataset.mode;render();return;}
+    if(t.dataset.mode){if(t.dataset.mode==="preview"&&mode!=="preview"){previewIntro=true;window.scrollTo(0,0);}mode=t.dataset.mode;render();return;}
     if(t.dataset.tab){tab=t.dataset.tab;window.scrollTo(0,0);render();return;}
     if(t.hasAttribute("data-logout")){setToken("");authed=false;render();return;}
     if(t.id==="save-btn"){save(t);return;}
     if(!t.hasAttribute("data-del")&&!t.hasAttribute("data-no")&&!t.hasAttribute("data-drop"))dirty=true;
+    if(t.dataset.opt==="intro"){D.intro=t.dataset.val;render();return;}
     if(t.dataset.opt){D[t.dataset.opt]=t.dataset.val;applyLook(D);updateMeter();root.querySelectorAll('[data-opt="'+t.dataset.opt+'"]').forEach(function(b){b.setAttribute("aria-pressed",String(b===t));});return;}
     if(t.dataset.greet){var g=GREETS[+t.dataset.greet];D.greetTitle=g[1];D.greeting=g[2];render();toast("'"+g[0]+"' 인사말을 넣었어요");return;}
     if(t.dataset.clear){D[t.dataset.clear]="";if(t.dataset.clear==="bgm")D.bgmName="";render();return;}
@@ -436,7 +543,7 @@ function wireAdmin(){
 }
 
 /* ---------- static page shell (index.html / admin.html) ---------- */
-var FONT_LINK='<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;1,400;1,500&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Great+Vibes&family=Nanum+Myeongjo:wght@400;700&family=Noto+Sans+KR:wght@400;500&family=Playfair+Display:ital@0;1&display=swap">';
+var FONT_LINK='<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;1,400;1,500&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Great+Vibes&family=Nanum+Myeongjo:wght@400;700&family=Noto+Sans+KR:wght@400;500&family=Playfair+Display:ital@0;1&family=Courier+Prime:wght@400;700&display=swap">';
 var SITE="https://"+CFG.repo+"/";
 function descOf(st){var dd=parseDate(st);return (dd?dd.y+"년 "+dd.m+"월 "+dd.d+"일 · ":"")+[st.venue,st.hall].filter(Boolean).join(" ");}
 function shellHTML(st,page){
@@ -448,7 +555,7 @@ function shellHTML(st,page){
     '<title>'+(page==="admin"?'청첩장 관리':t)+'</title>'+meta+FONT_LINK+'<link rel="stylesheet" href="app.css?v='+APP_VER+'"></head>'+
     '<body data-page="'+page+'"><main id="app"><p class="boot">불러오는 중…</p></main><script src="app.js?v='+APP_VER+'"></script></body></html>\n';
 }
-var APP_VER="2";
+var APP_VER="3";
 
 /* ---------- GitHub ---------- */
 function gh(method,path,body){
@@ -481,7 +588,7 @@ function makeOg(src){
     img.onerror=function(){res(null);};img.src=src;
   });
 }
-function refsOf(st){var a=[st.cover,st.mid,st.bgm].concat(st.photos||[]);return a.filter(function(p){return p&&!/^(data:|https?:)/.test(p);});}
+function refsOf(st){var a=Object.keys(IMG_KEYS).map(function(k){return st[k];}).concat([st.bgm],st.photos||[]);return a.filter(function(p){return p&&!/^(data:|https?:)/.test(p);});}
 
 function save(btn){
   if(!authed){toast("먼저 GitHub 키를 연결해 주세요");return;}
@@ -491,10 +598,10 @@ function save(btn){
   function conv(v,folder){if(!v||String(v).indexOf("data:")!==0)return v;var p=folder+"/"+stamp+"-"+(n++)+"."+extOf(v);uploads.push({path:p,b64:dataUrlB64(v)});return p;}
   var coverChanged=String(next.cover||"").indexOf("data:")===0||next.cover!==S.cover;
   var coverSrc=next.cover?U(next.cover):"";
-  next.cover=conv(next.cover,"images");next.mid=conv(next.mid,"images");next.bgm=conv(next.bgm,"media");
+  Object.keys(IMG_KEYS).forEach(function(k){next[k]=conv(next[k],"images");});next.bgm=conv(next.bgm,"media");
   next.photos=(next.photos||[]).map(function(p){return conv(p,"images");});
   var keep={};refsOf(next).forEach(function(p){keep[p]=1;});
-  var removed=refsOf(S).filter(function(p){return !keep[p]&&/^(images|media)\//.test(p)&&!/^images\/(cover|mid|g\d+)\.jpg$/.test(p);});
+  var removed=refsOf(S).filter(function(p){return !keep[p]&&/^(images|media)\//.test(p)&&!/^images\/(cover|mid|stamp|g\d+)\.jpg$/.test(p);});
   var baseSha,treeSha,steps=0;
   function step(t){btn.textContent=t;}
   (coverChanged&&coverSrc?makeOg(coverSrc):Promise.resolve(null)).then(function(og){
@@ -560,18 +667,48 @@ function wireLogin(){
   b.addEventListener("click",go);inp.addEventListener("keydown",function(e){if(e.key==="Enter")go();});
 }
 
+/* ---------- envelope intro ---------- */
+var introDone=false,previewIntro=false;
+function introHTML(s){
+  return '<div class="intro" id="intro" role="button" tabindex="0" aria-label="청첩장 열기">'+
+    '<div class="env"><div class="env-back"></div>'+
+    '<div class="env-card"><div class="env-card-in">'+(s.stamp?'<div class="stamp"><img src="'+U(s.stamp)+'" alt=""></div>':'')+
+      '<p class="tw">'+esc(s.introTitle)+'<br>'+esc(s.introNames)+'</p><p class="tw tw-d">'+esc(s.introDate)+'<br>'+esc(s.introTime)+'</p></div></div>'+
+    '<div class="env-front"><div class="pocket"></div></div>'+
+    '<div class="env-flap"><div class="flap-face"></div></div></div>'+
+    (s.introHint?'<p class="intro-hint">'+esc(s.introHint)+'</p>':'')+'</div>';
+}
+function showIntro(s){
+  var old=document.getElementById("intro");if(old)old.remove();
+  if(s.intro!=="envelope")return;
+  document.body.insertAdjacentHTML("beforeend",introHTML(s));
+  var el=document.getElementById("intro"),root=document.documentElement,opened=false,auto=0;
+  root.classList.add("intro-wait");root.style.overflow="hidden";
+  var finish=function(){el.remove();root.classList.remove("intro-wait");root.style.overflow="";introDone=true;};
+  var open=function(){
+    if(opened)return;opened=true;clearTimeout(auto);
+    if(RM){el.classList.add("out");setTimeout(finish,400);return;}
+    el.classList.add("open");setTimeout(function(){el.classList.add("out");},1450);setTimeout(finish,2350);
+  };
+  el.addEventListener("click",open);el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
+  if(s.introAuto)auto=setTimeout(open,3000);
+  setTimeout(function(){try{el.focus({preventScroll:true});}catch(e){}},50);
+}
+
 /* ---------- render ---------- */
 function render(){
   var y=window.scrollY;stopFx();
   if(PAGE==="guest"){
     applyLook(S);
     app.innerHTML='<div class="progress" aria-hidden="true"><i id="prog"></i></div>'+invitation(S);
-    wireInvitation(app,S);startFx(S);return;
+    wireInvitation(app,S);startFx(S);if(!introDone)showIntro(S);return;
   }
   if(!authed){app.innerHTML=loginHTML();wireLogin();return;}
-  applyLook(D);app.innerHTML=adminHTML();wireAdmin();if(mode==="preview")startFx(D);
+  var oi=document.getElementById("intro");if(oi){oi.remove();document.documentElement.classList.remove("intro-wait");document.documentElement.style.overflow="";}
+  applyLook(D);app.innerHTML=adminHTML();wireAdmin();if(mode==="preview"){startFx(D);if(previewIntro){previewIntro=false;showIntro(D);}}
   window.scrollTo(0,y);
 }
+document.addEventListener("contextmenu",function(e){if(document.documentElement.classList.contains("nosave")&&e.target&&e.target.tagName==="IMG")e.preventDefault();});
 window.addEventListener("beforeunload",function(e){if(PAGE==="admin"&&dirty){e.preventDefault();e.returnValue="";}});
 function boot(){
   return loadData().then(function(d){
