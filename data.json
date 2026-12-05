@@ -91,19 +91,27 @@
  "effect": "none",
  "motion": true,
  "order": [
+  "quote",
   "greeting",
+  "parents",
   "profile",
   "story",
   "interview",
+  "letter",
   "mid",
   "gallery",
   "video",
   "calendar",
+  "schedule",
   "location",
+  "dresscode",
   "notice",
+  "faq",
   "rsvp",
+  "guestbook",
   "accounts",
   "contact",
+  "links",
   "closing",
   "share"
  ],
@@ -113,7 +121,15 @@
   "profile": false,
   "interview": true,
   "video": true,
-  "rsvp": true
+  "rsvp": true,
+  "quote": true,
+  "parents": true,
+  "letter": true,
+  "schedule": true,
+  "dresscode": true,
+  "faq": true,
+  "guestbook": true,
+  "links": true
  },
  "story": [
   {
@@ -168,5 +184,38 @@
  "rsvpText": "원활한 예식 준비를 위해\n참석 여부를 미리 알려주시면 감사하겠습니다.",
  "rsvpBtn": "참석 의사 전달하기",
  "rsvpUrl": "",
- "kakaoKey": ""
+ "kakaoKey": "",
+ "envColor": "ivory",
+ "divider": "line",
+ "align": "center",
+ "photoBW": false,
+ "paper": false,
+ "quoteText": "사랑은 서로를 바라보는 것이 아니라\n함께 같은 방향을 바라보는 것이다.",
+ "quoteSrc": "생텍쥐페리",
+ "parentsText": "",
+ "parentsFrom": "",
+ "letterTitle": "",
+ "letterText": "",
+ "letterFrom": "",
+ "schedule": [
+  {
+   "time": "14:30",
+   "title": "예식",
+   "desc": ""
+  },
+  {
+   "time": "15:30",
+   "title": "연회",
+   "desc": "같은 층 연회장"
+  }
+ ],
+ "dressText": "",
+ "dressColors": "",
+ "faq": [],
+ "gbTitle": "축하 메시지",
+ "gbFormUrl": "",
+ "gbCsvUrl": "",
+ "links": [],
+ "locMap": "",
+ "closingPhoto": ""
 }
