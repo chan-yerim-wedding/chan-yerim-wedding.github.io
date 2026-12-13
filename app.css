@@ -459,3 +459,12 @@ details.sp>.chk{margin:4px 16px 0}
 .subtabs{scrollbar-width:none}
 .subtabs::-webkit-scrollbar{display:none}
 .opt .sample-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== v5: link preview ===== */
+.lp{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;color:#191919;max-width:320px;font-family:var(--f-ui)}
+.lp-img{aspect-ratio:1200/630;background:#ECEAE6;overflow:hidden}
+.lp-img img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.lp-txt{display:grid;gap:2px;padding:10px 12px 12px}
+.lp-txt b{font-size:14px;font-weight:500;line-height:1.4}
+.lp-txt span{font-size:12.5px;color:#666;line-height:1.4}
+.lp-txt small{font-size:11px;color:#999;margin-top:4px}

@@ -22,8 +22,8 @@ var DEFAULTS={siteTitle:"",theme:"rose",font:"classic",script:"cormorant",coverS
   quoteText:"사랑은 서로를 바라보는 것이 아니라\n함께 같은 방향을 바라보는 것이다.",quoteSrc:"생텍쥐페리",
   parentsText:"",parentsFrom:"",letterTitle:"",letterText:"",letterFrom:"",
   schedule:[{time:"14:30",title:"예식",desc:""},{time:"15:30",title:"연회",desc:"같은 층 연회장"}],
-  dressText:"",dressColors:"",faq:[],gbTitle:"축하 메시지",gbFormUrl:"",gbCsvUrl:"",links:[],locMap:"",closingPhoto:""};
-var IMG_KEYS={cover:1600,mid:1400,stamp:900,profGroomPhoto:900,profBridePhoto:900,locMap:1600,closingPhoto:1400};
+  dressText:"",dressColors:"",faq:[],gbTitle:"축하 메시지",gbFormUrl:"",gbCsvUrl:"",links:[],locMap:"",closingPhoto:"",shareTitle:"",shareDesc:"",shareImage:""};
+var IMG_KEYS={cover:1600,mid:1400,stamp:900,profGroomPhoto:900,profBridePhoto:900,locMap:1600,closingPhoto:1400,shareImage:1600};
 function migrate(o){
   o=JSON.parse(JSON.stringify(o));
   Object.keys(DEFAULTS).forEach(function(k){if(o[k]===undefined)o[k]=JSON.parse(JSON.stringify(DEFAULTS[k]));});
@@ -123,6 +123,8 @@ function set(o,p,v){var ks=p.split("."),last=ks.pop();ks.reduce(function(a,k){re
 function pad(n){return String(n).padStart(2,"0");}
 function autoTitle(s){return (gName(s)||"신랑")+" ♥ "+(s.bride.name||"신부")+" 결혼합니다";}
 function siteTitle(s){return String(s.siteTitle||"").trim()||autoTitle(s);}
+function shareTitleOf(s){return String(s.shareTitle||"").trim()||siteTitle(s);}
+function shareDescOf(s){return String(s.shareDesc||"").trim()||descOf(s);}
 function toast(t){var el=document.createElement("div");el.className="toast";el.textContent=t;document.body.appendChild(el);setTimeout(function(){el.remove();},2400);}
 function copy(text){
   var done=function(){toast("복사했어요");};
@@ -326,7 +328,7 @@ function kakaoReady(key){
 }
 function kakaoShare(s){
   kakaoReady(s.kakaoKey).then(function(K){
-    K.Share.sendDefault({objectType:"feed",content:{title:siteTitle(s),description:descOf(s),imageUrl:SITE+"og.jpg",link:{mobileWebUrl:SITE,webUrl:SITE}},buttons:[{title:"청첩장 보기",link:{mobileWebUrl:SITE,webUrl:SITE}}]});
+    K.Share.sendDefault({objectType:"feed",content:{title:shareTitleOf(s),description:shareDescOf(s),imageUrl:SITE+"og.jpg",link:{mobileWebUrl:SITE,webUrl:SITE}},buttons:[{title:"청첩장 보기",link:{mobileWebUrl:SITE,webUrl:SITE}}]});
   }).catch(function(){kakaoP=null;toast("카카오톡 공유를 열 수 없어요. 링크 복사를 이용해 주세요");});
 }
 function invitation(s){
@@ -360,7 +362,7 @@ function wireInvitation(root,s){
     if(e.target.closest("[data-ics]")){downloadIcs(s);return;}
     if(e.target.closest("[data-lbmap]")){openLB(0,[s.locMap]);return;}
     if(e.target.closest("[data-kshare]")){kakaoShare(s);return;}
-    if(e.target.closest("[data-wshare]")){navigator.share({title:siteTitle(s),text:descOf(s),url:SITE}).catch(function(){});return;}
+    if(e.target.closest("[data-wshare]")){navigator.share({title:shareTitleOf(s),text:shareDescOf(s),url:SITE}).catch(function(){});return;}
     var l=e.target.closest("[data-lb]");if(l){openLB(+l.getAttribute("data-lb"),s.photos);return;}
     if(e.target.closest("[data-more]")){galleryAll=true;render();return;}
     var a=e.target.closest("[data-acc]>button");if(a){var box=a.parentNode,body=box.querySelector(".acc-body");body.hidden=!body.hidden;box.classList.toggle("open",!body.hidden);a.setAttribute("aria-expanded",String(!body.hidden));}
@@ -516,6 +518,15 @@ function introAdminHTML(){
   }
   return h;
 }
+function linkPreviewPanel(){
+  var img=D.shareImage||D.cover;
+  return panel("링크 미리보기","카톡 등으로 링크를 보낼 때 보이는 사진 · 제목 · 설명",
+    '<div class="lp"><div class="lp-img">'+(img?'<img src="'+U(img)+'" alt=""'+(D.shareImage?' style="object-position:50% 50%"':'')+'>':'')+'</div><div class="lp-txt"><b id="lp-title">'+esc(shareTitleOf(D))+'</b><span id="lp-desc">'+esc(shareDescOf(D))+'</span><small>chan-yerim-wedding.github.io</small></div></div>'+
+    '<div class="fields" style="margin-top:14px">'+field("shareTitle","제목 (비우면 사이트 이름)","text",1,siteTitle(D))+field("shareDesc","설명 (비우면 날짜 · 장소)","text",1,descOf(D))+'</div>'+
+    '<p class="side-label" style="margin-top:14px">미리보기 사진</p>'+imgSlot("shareImage","미리보기 사진",120)+
+    '<p class="small" style="color:var(--mute);margin:8px 0 0">비워두면 대표 사진을 씁니다. 가로 사진이 잘 맞아요(가로:세로 약 2:1). 가운데 부분이 보여요.</p>'+
+    '<p class="small" style="color:var(--mute);margin:6px 0 0">저장 후에도 카톡에 예전 미리보기가 보이면 <a href="https://developers.kakao.com/tool/debugger/sharing" target="_blank" rel="noopener">카카오 공유 디버거</a>에서 주소를 넣고 캐시 초기화를 누르세요.</p>');
+}
 function featuresHTML(){
   var h="";
   h+=panel("기능 켜고 끄기","체크한 기능만 하객 화면에 나와요",'<div class="feats">'+FEATS.map(function(f){return '<label class="feat"><input type="checkbox" id="ft-'+f[0]+'" data-feat="'+f[0]+'"'+(D.feat[f[0]]?' checked':'')+'><span><b>'+f[1]+'</b><small>'+f[2]+'</small></span></label>';}).join("")+'</div>');
@@ -571,7 +582,8 @@ function adminHTML(){
     if(tab==="features")h+=featuresHTML();
     if(tab==="sections")h+=sectionsHTML();
     if(tab==="content"){
-      h+=panel("사이트 이름","브라우저 탭과 링크 공유 시 보여요",'<div class="fields">'+field("siteTitle","비워두면 자동으로 만들어져요","text",1,autoTitle(D))+'</div>');
+      h+=panel("사이트 이름","브라우저 탭에 보여요",'<div class="fields">'+field("siteTitle","비워두면 자동으로 만들어져요","text",1,autoTitle(D))+'</div>');
+      h+=linkPreviewPanel();
       ["groom","bride"].forEach(function(s){
         var L=s==="groom"?"신랑":"신부";
         h+=panel(L,"",'<div class="fields">'+field(s+".name","이름")+field(s+".en","영문 이름 (표지)")+field(s+".phone",L+" 연락처","tel")+field(s+".order","관계 (장남·장녀 등)")+field(s+".father","아버지")+field(s+".fatherPhone","아버지 연락처","tel")+field(s+".mother","어머니")+field(s+".motherPhone","어머니 연락처","tel")+'</div>');
@@ -618,7 +630,8 @@ function wireAdmin(){
   root.addEventListener("toggle",function(e){var k=e.target&&e.target.dataset&&e.target.dataset.k;if(k)openP[k]=e.target.open;},true);
   root.addEventListener("input",function(e){
     var t=e.target;
-    if(t.dataset.path){set(D,t.dataset.path,t.value);if(t.dataset.path==="siteTitle"||/\.(name|father)$/.test(t.dataset.path))document.title=siteTitle(D);}
+    if(t.dataset.path){set(D,t.dataset.path,t.value);if(t.dataset.path==="siteTitle"||/\.(name|father)$/.test(t.dataset.path))document.title=siteTitle(D);
+      var lt=document.getElementById("lp-title"),ld=document.getElementById("lp-desc");if(lt)lt.textContent=shareTitleOf(D);if(ld)ld.textContent=shareDescOf(D);}
     else if(t.dataset.list){get(D,t.dataset.list)[+t.dataset.i][t.dataset.k]=t.value;}
     else return;
     updateMeter();
@@ -673,15 +686,15 @@ var FONT_LINK='<link rel="preconnect" href="https://fonts.googleapis.com"><link 
 var SITE="https://"+CFG.repo+"/";
 function descOf(st){var dd=parseDate(st);return (dd?dd.y+"년 "+dd.m+"월 "+dd.d+"일 · ":"")+[st.venue,st.hall].filter(Boolean).join(" ");}
 function shellHTML(st,page){
-  var t=esc(siteTitle(st)),ds=esc(descOf(st)),v=Date.now().toString(36);
+  var t=esc(shareTitleOf(st)),ds=esc(shareDescOf(st)),v=Date.now().toString(36);
   var meta=page==="admin"?'<meta name="robots" content="noindex,nofollow">':
     '<meta name="description" content="'+ds+'"><meta property="og:type" content="website"><meta property="og:title" content="'+t+'"><meta property="og:description" content="'+ds+'">'+
     '<meta property="og:image" content="'+SITE+'og.jpg?v='+v+'"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="'+SITE+'"><meta name="twitter:card" content="summary_large_image">';
   return '<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'+
-    '<title>'+(page==="admin"?'청첩장 관리':t)+'</title>'+meta+FONT_LINK+'<link rel="stylesheet" href="app.css?v='+APP_VER+'"></head>'+
+    '<title>'+(page==="admin"?'청첩장 관리':esc(siteTitle(st)))+'</title>'+meta+FONT_LINK+'<link rel="stylesheet" href="app.css?v='+APP_VER+'"></head>'+
     '<body data-page="'+page+'"><main id="app"><p class="boot">불러오는 중…</p></main><script src="app.js?v='+APP_VER+'"></script></body></html>\n';
 }
-var APP_VER="4";
+var APP_VER="5";
 
 /* ---------- GitHub ---------- */
 function gh(method,path,body){
@@ -704,12 +717,12 @@ function loadData(){
 }
 function dataUrlB64(u){return String(u).split(",")[1]||"";}
 function extOf(u){var m=/^data:([^;,]+)/.exec(u)||[];var t=m[1]||"";return t.indexOf("jpeg")>=0?"jpg":t.indexOf("png")>=0?"png":t.indexOf("mpeg")>=0||t.indexOf("mp3")>=0?"mp3":(t.split("/")[1]||"bin").replace(/[^a-z0-9]/g,"");}
-function makeOg(src){
+function makeOg(src,center){
   return new Promise(function(res){
     var img=new Image();img.crossOrigin="anonymous";
     img.onload=function(){try{
       var W=1200,H=630,c=document.createElement("canvas");c.width=W;c.height=H;
-      var k=Math.max(W/img.width,H/img.height),w=img.width*k,h=img.height*k,y=Math.min(0,Math.max(H-h,-(h-H)*0.25));
+      var k=Math.max(W/img.width,H/img.height),w=img.width*k,h=img.height*k,y=Math.min(0,Math.max(H-h,-(h-H)*(center?0.5:0.25)));
       c.getContext("2d").drawImage(img,(W-w)/2,y,w,h);res(c.toDataURL("image/jpeg",0.85));}catch(e){res(null);}};
     img.onerror=function(){res(null);};img.src=src;
   });
@@ -722,15 +735,15 @@ function save(btn){
   var next=JSON.parse(JSON.stringify(D));next.isSample=false;writeStash(next);
   var stamp=Date.now().toString(36),n=0,uploads=[];
   function conv(v,folder){if(!v||String(v).indexOf("data:")!==0)return v;var p=folder+"/"+stamp+"-"+(n++)+"."+extOf(v);uploads.push({path:p,b64:dataUrlB64(v)});return p;}
-  var coverChanged=String(next.cover||"").indexOf("data:")===0||next.cover!==S.cover;
-  var coverSrc=next.cover?U(next.cover):"";
+  var ogRaw=next.shareImage||next.cover||"",ogPrev=S.shareImage||S.cover||"";
+  var ogChanged=String(ogRaw).indexOf("data:")===0||ogRaw!==ogPrev,ogSrc=ogRaw?U(ogRaw):"",ogCenter=!!next.shareImage;
   Object.keys(IMG_KEYS).forEach(function(k){next[k]=conv(next[k],"images");});next.bgm=conv(next.bgm,"media");
   next.photos=(next.photos||[]).map(function(p){return conv(p,"images");});
   var keep={};refsOf(next).forEach(function(p){keep[p]=1;});
   var removed=refsOf(S).filter(function(p){return !keep[p]&&/^(images|media)\//.test(p)&&!/^images\/(cover|mid|stamp|g\d+)\.jpg$/.test(p);});
   var baseSha,treeSha,steps=0;
   function step(t){btn.textContent=t;}
-  (coverChanged&&coverSrc?makeOg(coverSrc):Promise.resolve(null)).then(function(og){
+  (ogChanged&&ogSrc?makeOg(ogSrc,ogCenter):Promise.resolve(null)).then(function(og){
     if(og)uploads.push({path:"og.jpg",b64:dataUrlB64(og)});
     step("저장 준비 중…");
     return gh("GET","/git/ref/heads/"+CFG.branch);
