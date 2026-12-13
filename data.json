@@ -73,9 +73,6 @@
   "images/g7.jpg",
   "images/g1.jpg",
   "images/g3.jpg",
-  "images/g6.jpg",
-  "images/g5.jpg",
-  "images/mxh3pcq1-0.jpg",
   "images/g9.jpg",
   "images/g8.jpg",
   "images/mxh3pcq1-1.jpg",
@@ -87,7 +84,10 @@
   "images/mxh3pcq1-7.jpg",
   "images/mxh3pcq1-8.jpg",
   "images/mxh3pcq1-9.jpg",
-  "images/mxh3pcq1-10.jpg"
+  "images/mxh3pcq1-10.jpg",
+  "images/g6.jpg",
+  "images/g5.jpg",
+  "images/mxh3pcq1-0.jpg"
  ],
  "mid": "images/mid.jpg",
  "midText": "",
